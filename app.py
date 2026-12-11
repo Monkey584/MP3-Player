@@ -33,7 +33,7 @@ name_entry.grid(row=0, column=1, sticky="ew")   # and the entry stretches to fil
 window.mainloop() """
 
 
-import tkinter as tk
+""" import tkinter as tk
 
 window = tk.Tk()
 window.title("Sign Up")
@@ -68,4 +68,13 @@ submit = tk.Button(
 )
 submit.pack(pady=10)
 
-window.mainloop()
+window.mainloop()"""
+
+
+import os
+import pygame
+
+pygame.mixer.init()
+song_path = os.path.join(os.path.dirname(__file__), "MEGALOVANIA.mp3")
+pygame.mixer.music.load(song_path)
+pygame.mixer.music.play()
