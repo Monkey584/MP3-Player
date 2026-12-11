@@ -74,7 +74,29 @@ window.mainloop()"""
 import os
 import pygame
 
-pygame.mixer.init()
-song_path = os.path.join(os.path.dirname(__file__), "MEGALOVANIA.mp3")
-pygame.mixer.music.load(song_path)
-pygame.mixer.music.play()
+def main():
+    pygame.mixer.init()
+
+    song_folder = os.path.dirname(__file__)
+    songs = sorted(
+        os.path.join(song_folder, filename)
+        for filename in os.listdir(song_folder)
+        if filename.lower().endswith(".mp3")
+    )
+
+    if not songs:
+        raise FileNotFoundError(f"No MP3 files found in: {song_folder}")
+
+    for song_path in songs:
+        pygame.mixer.music.load(song_path)
+        pygame.mixer.music.play()
+        print(f"Playing: {os.path.basename(song_path)}")
+
+        while pygame.mixer.music.get_busy():
+            pygame.time.wait(100)
+
+    pygame.mixer.quit()
+
+
+if __name__ == "__main__":
+    main()
