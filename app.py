@@ -84,47 +84,14 @@ name_entry = tk.Entry(window)
 name_entry.grid(row=0, column=1, padx=5, pady=5)
 
 
-for column in range(3):
-    window.columnconfigure(column, weight=1)
+window.columnconfigure(1, weight=1)
 window.rowconfigure(2, weight=1)
 name_entry.grid(row=0, column=1, sticky="ew")
 
 tk.Checkbutton()
 
-songs = []
-current_song_index = -1
-playback_poll_id = None
-
-
-def schedule_playback_poll():
-    global playback_poll_id
-    if playback_poll_id is None:
-        playback_poll_id = window.after(100, poll_playback)
-
-
-def play_song(index):
-    global current_song_index
-    current_song_index = index
-    song_path = songs[index]
-    pygame.mixer.music.load(song_path)
-    pygame.mixer.music.play()
-    print(f"Playing: {os.path.basename(song_path)}")
-    schedule_playback_poll()
-
-
-def poll_playback():
-    global playback_poll_id
-    playback_poll_id = None
-    if pygame.mixer.music.get_busy():
-        schedule_playback_poll()
-    elif current_song_index + 1 < len(songs):
-        play_song(current_song_index + 1)
-
-
 def main():
-    global songs
-    if not pygame.mixer.get_init():
-        pygame.mixer.init()
+    pygame.mixer.init()
 
     song_folder = os.path.dirname(__file__)
     songs = sorted(
@@ -136,27 +103,20 @@ def main():
     if not songs:
         raise FileNotFoundError(f"No MP3 files found in: {song_folder}")
 
-    play_song(0)
+    for song_path in songs:
+        pygame.mixer.music.load(song_path)
+        pygame.mixer.music.play()
+        print(f"Playing: {os.path.basename(song_path)}")
 
+        while pygame.mixer.music.get_busy():
+            pygame.time.wait(100)
 
-def previous_song():
-    if current_song_index >= 0:
-        play_song(max(0, current_song_index - 1))
+    pygame.mixer.quit()
 
+tk.Button(window, text="Start", command=main).grid(row=2, column=0, columnspan=2, sticky="s", padx=50, pady=30)
 
-def next_song():
-    if current_song_index + 1 < len(songs):
-        play_song(current_song_index + 1)
+tk.Button(window, text="Pervious", command=next(main)).grid(row=2, column=0, columnspan=2, sticky="sw", padx=50, pady=30)
 
-
-tk.Button(window, text="Previous", command=previous_song).grid(
-    row=2, column=0, sticky="sw", padx=20, pady=30
-)
-tk.Button(window, text="Start", command=main).grid(
-    row=2, column=1, sticky="s", padx=20, pady=30
-)
-tk.Button(window, text="Next", command=next_song).grid(
-    row=2, column=2, sticky="se", padx=20, pady=30
-)
+tk.Button(window, text="Next").grid(row=2, column=0, columnspan=2, sticky="se", padx=50, pady=30)
 
 window.mainloop()
