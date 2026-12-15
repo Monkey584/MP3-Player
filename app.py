@@ -74,6 +74,7 @@ window.mainloop()"""
 import os
 import pygame
 import tkinter as tk
+from tkinter import messagebox
 
 window = tk.Tk()
 window.geometry("500x400")
@@ -88,35 +89,80 @@ window.columnconfigure(1, weight=1)
 window.rowconfigure(2, weight=1)
 name_entry.grid(row=0, column=1, sticky="ew")
 
-tk.Checkbutton()
+song_folder = os.path.dirname(__file__)
+songs = sorted(
+    os.path.join(song_folder, filename)
+    for filename in os.listdir(song_folder)
+    if filename.lower().endswith(".mp3")
+)
+current_song = None
+playback_check = None
 
-def main():
-    pygame.mixer.init()
 
-    song_folder = os.path.dirname(__file__)
-    songs = sorted(
-        os.path.join(song_folder, filename)
-        for filename in os.listdir(song_folder)
-        if filename.lower().endswith(".mp3")
-    )
+def play_song(index):
+    global current_song, playback_check
 
     if not songs:
-        raise FileNotFoundError(f"No MP3 files found in: {song_folder}")
+        messagebox.showerror("No songs found", f"No MP3 files found in: {song_folder}")
+        return
 
-    for song_path in songs:
-        pygame.mixer.music.load(song_path)
+    try:
+        if not pygame.mixer.get_init():
+            pygame.mixer.init()
+        pygame.mixer.music.load(songs[index])
         pygame.mixer.music.play()
-        print(f"Playing: {os.path.basename(song_path)}")
+    except pygame.error as error:
+        messagebox.showerror("Playback error", str(error))
+        return
 
-        while pygame.mixer.music.get_busy():
-            pygame.time.wait(100)
+    print(f"Playing: {os.path.basename(songs[index])}")
+    if playback_check is not None:
+        window.after_cancel(playback_check)
+    current_song = index
+    playback_check = window.after(250, check_playback)
 
-    pygame.mixer.quit()
 
-tk.Button(window, text="Start", command=main).grid(row=2, column=0, columnspan=2, sticky="s", padx=50, pady=30)
+def check_playback():
+    global playback_check
+    playback_check = None
 
-tk.Button(window, text="Pervious", command=next(main)).grid(row=2, column=0, columnspan=2, sticky="sw", padx=50, pady=30)
+    if pygame.mixer.music.get_busy():
+        playback_check = window.after(250, check_playback)
+    elif current_song is not None and current_song + 1 < len(songs):
+        play_song(current_song + 1)
 
-tk.Button(window, text="Next").grid(row=2, column=0, columnspan=2, sticky="se", padx=50, pady=30)
+def main(check):
+    if current_song is None:
+        play_song(0)
+    else:
+        play_song(current_song)
+        check +=1
+        print(check)
+        return(check)
+    if check % 2 == 0:
+        pygame.mixer.pause()
+        return(check)
+
+
+def previous():
+    if current_song is None:
+        play_song(0)
+    else:
+        play_song((current_song - 1) % len(songs))
+
+
+def next_song():
+    if current_song is None:
+        play_song(0)
+    else:
+        play_song((current_song + 1) % len(songs))
+
+
+for column in range(3):
+    window.columnconfigure(column, weight=1)
+
+tk.Button(window, text="Start", command=main(0)).grid(row=2, column=1, sticky="sew", padx=50, pady=30)
+tk.Button(window, text="Previous", command=previous).grid(row=2, column=0, sticky="sw", padx=50, pady=30)
+tk.Button(window, text="Next", command=next_song).grid(row=2, column=2, sticky="se", padx=50, pady=30)
 
 window.mainloop()
